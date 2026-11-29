@@ -10,6 +10,7 @@ import com.example.data.HabitUiItem
 import com.example.data.MilestoneReward
 import com.example.ui.*
 import com.example.ui.components.WidgetAddValueDialog
+import com.example.ui.components.HabitMetricEntryDialog
 import com.example.ui.dialogs.DailyNoteDialog
 import com.example.ui.dialogs.MasterGoalDialog
 
@@ -138,12 +139,13 @@ fun TodayDialogs(
     }
 
     if (manualAddValueHabitId != null) {
-        WidgetAddValueDialog(
-            habitId = manualAddValueHabitId,
-            viewModel = viewModel,
-            language = language,
-            onDismiss = onDismissManualAddValue
-        )
+        val selectedHabit = activeHabitUiItemsForSelectedDate.find { it.habit.id == manualAddValueHabitId }?.habit
+            ?: viewModel.allHabits.value.find { it.id == manualAddValueHabitId }
+        if (selectedHabit?.metricType == "TIME" || selectedHabit?.metricType == "PAGE_RANGE") {
+            HabitMetricEntryDialog(habit = selectedHabit, viewModel = viewModel, language = language, onDismiss = onDismissManualAddValue)
+        } else {
+            WidgetAddValueDialog(habitId = manualAddValueHabitId, viewModel = viewModel, language = language, onDismiss = onDismissManualAddValue)
+        }
     }
 
     if (showSaskiaDialog) {
