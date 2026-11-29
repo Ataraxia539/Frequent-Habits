@@ -103,8 +103,8 @@ fun PersonalTrackersSettingsSection(language: String) {
                         trackingMode = mode,
                         bedtimeMinutes = if (isBedtime) value else old?.bedtimeMinutes,
                         wakeTimeMinutes = if (isBedtime) old?.wakeTimeMinutes else value,
-                        bedtimeTargetMinutes = if (sleepMode != "WAKE_ONLY") bedTarget else null,
-                        wakeTargetMinutes = if (sleepMode != "BED_ONLY") wakeTarget else null,
+                        bedtimeTargetMinutes = old?.bedtimeTargetMinutes ?: if (mode != "WAKE_ONLY") bedTarget else null,
+                        wakeTargetMinutes = old?.wakeTargetMinutes ?: if (mode != "BED_ONLY") wakeTarget else null,
                         updatedAt = System.currentTimeMillis()
                     )
             )
@@ -132,7 +132,7 @@ fun PersonalTrackersSettingsSection(language: String) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = sleepMode == key, onClick = {
                             persistSleepMode(key)
-                            scope.launch { sleepLog?.let { dao.saveSleepLog(it.copy(trackingMode = key, bedtimeTargetMinutes = if (key == "WAKE_ONLY") null else bedTarget, wakeTargetMinutes = if (key == "BED_ONLY") null else wakeTarget)) } }
+                            // Keep the mode and target snapshots on already-saved historical records unchanged.
                         })
                         Text(label)
                     }
@@ -145,7 +145,7 @@ fun PersonalTrackersSettingsSection(language: String) {
                 OutlinedButton(onClick = { chooseTime(sleepLog?.bedtimeMinutes ?: bedTarget) { saveSleepField(true, it) } }) {
                     Text("${tr(language, "বাস্তবে ঘুমিয়েছি", "Actual bedtime")}: ${formatClock(sleepLog?.bedtimeMinutes)}")
                 }
-                Text("${targetDelta(sleepLog?.bedtimeMinutes, bedTarget)}")
+                Text("${targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget)} • ${if (sleepLog?.bedtimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if ((sleepLog?.bedtimeMinutes ?: 0) <= (sleepLog?.bedtimeTargetMinutes ?: bedTarget)) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
             }
             if (sleepMode != "BED_ONLY") {
                 OutlinedButton(onClick = { chooseTime(wakeTarget) { wakeTarget = it; prefs.edit().putInt("wake_target", it).apply() } }) {
@@ -154,7 +154,7 @@ fun PersonalTrackersSettingsSection(language: String) {
                 OutlinedButton(onClick = { chooseTime(sleepLog?.wakeTimeMinutes ?: wakeTarget) { saveSleepField(false, it) } }) {
                     Text("${tr(language, "বাস্তবে উঠেছি", "Actual wake-up")}: ${formatClock(sleepLog?.wakeTimeMinutes)}")
                 }
-                Text("${targetDelta(sleepLog?.wakeTimeMinutes, wakeTarget)}")
+                Text("${targetDelta(sleepLog?.wakeTimeMinutes, sleepLog?.wakeTargetMinutes ?: wakeTarget)} • ${if (sleepLog?.wakeTimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if ((sleepLog?.wakeTimeMinutes ?: 0) <= (sleepLog?.wakeTargetMinutes ?: wakeTarget)) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
             }
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
@@ -231,6 +231,10 @@ fun PersonalTrackersSettingsSection(language: String) {
                     if (readingMode == "LOG_ONLY") Text(tr(language, "কোনো দৈনিক লক্ষ্য নেই", "No daily target"))
                     if (readingMode == "FLEXIBLE") Text(tr(language, "যতটুকু পড়বে, ততটুকুই রেকর্ড হবে", "Read at your own pace; every page is recorded"))
                 }
+            }
+            Text(tr(language, "বইভিত্তিক মোট পড়া", "Pages by book"), fontWeight = FontWeight.Bold)
+            allReading.groupBy { it.bookName }.toList().sortedByDescending { it.second.sumOf { session -> session.pagesRead } }.forEach { (name, sessions) ->
+                Text("$name • ${sessions.sumOf { it.pagesRead }} pages • ${sessions.size} sessions")
             }
             Text(tr(language, "এই দিনের সেশন", "Sessions for this day"), fontWeight = FontWeight.Bold)
             readingSessions.forEach { session ->
