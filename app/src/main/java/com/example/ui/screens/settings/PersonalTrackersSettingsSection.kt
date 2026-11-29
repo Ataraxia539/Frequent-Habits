@@ -130,15 +130,15 @@ fun PersonalTrackersSettingsSection(language: String) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selected = sleepMode == key, onClick = {
                             persistSleepMode(key)
-                            // Keep the mode and target snapshots on already-saved historical records unchanged.
+                            scope.launch { dao.getSleepLog(dateString)?.let { dao.saveSleepLog(it.copy(trackingMode = key, updatedAt = System.currentTimeMillis())) } }
                         })
                         Text(label)
                     }
                 }
             }
             if (sleepMode != "WAKE_ONLY") {
-                OutlinedButton(onClick = { chooseTime(bedTarget) { bedTarget = it; prefs.edit().putInt("bed_target", it).apply() } }) {
-                    Text("${tr(language, "লক্ষ্য bedtime", "Bedtime target")}: ${formatClock(bedTarget)}")
+                OutlinedButton(onClick = { chooseTime(sleepLog?.bedtimeTargetMinutes ?: bedTarget) { bedTarget = it; prefs.edit().putInt("bed_target", it).apply() } }) {
+                    Text("${tr(language, "লক্ষ্য bedtime", "Bedtime target")}: ${formatClock(sleepLog?.bedtimeTargetMinutes ?: bedTarget)}")
                 }
                 OutlinedButton(onClick = { chooseTime(sleepLog?.bedtimeMinutes ?: bedTarget) { saveSleepField(true, it) } }) {
                     Text("${tr(language, "বাস্তবে ঘুমিয়েছি", "Actual bedtime")}: ${formatClock(sleepLog?.bedtimeMinutes)}")
@@ -146,8 +146,8 @@ fun PersonalTrackersSettingsSection(language: String) {
                 Text("${targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget)} • ${if (sleepLog?.bedtimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if (targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget).let { !it.contains("late") }) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
             }
             if (sleepMode != "BED_ONLY") {
-                OutlinedButton(onClick = { chooseTime(wakeTarget) { wakeTarget = it; prefs.edit().putInt("wake_target", it).apply() } }) {
-                    Text("${tr(language, "লক্ষ্য wake-up", "Wake-up target")}: ${formatClock(wakeTarget)}")
+                OutlinedButton(onClick = { chooseTime(sleepLog?.wakeTargetMinutes ?: wakeTarget) { wakeTarget = it; prefs.edit().putInt("wake_target", it).apply() } }) {
+                    Text("${tr(language, "লক্ষ্য wake-up", "Wake-up target")}: ${formatClock(sleepLog?.wakeTargetMinutes ?: wakeTarget)}")
                 }
                 OutlinedButton(onClick = { chooseTime(sleepLog?.wakeTimeMinutes ?: wakeTarget) { saveSleepField(false, it) } }) {
                     Text("${tr(language, "বাস্তবে উঠেছি", "Actual wake-up")}: ${formatClock(sleepLog?.wakeTimeMinutes)}")
