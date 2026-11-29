@@ -87,6 +87,45 @@ fun HabitsViewModel.logNumericalHabit(habitId: Int, date: String, value: Float) 
     }
 }
 
+fun HabitsViewModel.logTimeMetric(habitId: Int, date: String, actualMinutes: Int) {
+    viewModelScope.launch {
+        val habit = allHabits.value.find { it.id == habitId } ?: return@launch
+        val success = when (habit.timeRule) {
+            "AFTER" -> actualMinutes >= habit.timeTargetMinutes
+            "ANY" -> true
+            else -> actualMinutes <= habit.timeTargetMinutes
+        }
+        repository.insertMetricEntry(HabitMetricEntry(
+            habitId = habitId, date = date, metricType = "TIME",
+            timeMinutes = actualMinutes,
+            timeTargetMinutesSnapshot = habit.timeTargetMinutes,
+            timeRuleSnapshot = habit.timeRule
+        ))
+        repository.logHabit(habitId, date, if (success) -2f else -1f)
+        HabitWidgetProvider.triggerUpdate(getApplication())
+    }
+}
+
+fun HabitsViewModel.logPageRangeMetric(habitId: Int, date: String, bookName: String, fromPage: Int, toPage: Int) {
+    viewModelScope.launch {
+        val habit = allHabits.value.find { it.id == habitId } ?: return@launch
+        if (bookName.isBlank() || fromPage < 1 || toPage < fromPage) return@launch
+        val pages = toPage - fromPage + 1
+        repository.insertMetricEntry(HabitMetricEntry(
+            habitId = habitId, date = date, metricType = "PAGE_RANGE",
+            amount = pages.toFloat(), label = bookName.trim(),
+            rangeStart = fromPage, rangeEnd = toPage,
+            targetSnapshot = habit.targetValue
+        ))
+        val entries = repository.getMetricEntriesForHabitOnDate(habitId, date)
+        val totalPages = entries.filter { it.metricType == "PAGE_RANGE" }.sumOf { (it.amount ?: 0f).toDouble() }.toFloat()
+        repository.logHabit(habitId, date, totalPages)
+        if (habit.targetValue > 0f && totalPages >= habit.targetValue) recordHabitCompleted(habitId)
+        checkAutoFinishableGoal(habitId)
+        HabitWidgetProvider.triggerUpdate(getApplication())
+    }
+}
+
 fun HabitsViewModel.checkAutoFinishableGoal(habitId: Int) {
     viewModelScope.launch {
         val habit = allHabits.value.find { it.id == habitId } ?: return@launch
