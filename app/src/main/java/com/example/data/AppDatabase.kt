@@ -213,7 +213,19 @@ val MIGRATION_20_21 = object : Migration(20, 21) {
     }
 }
 
-@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class], version = 21, exportSchema = false)
+val MIGRATION_21_22 = object : Migration(21, 22) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_days` (
+            `readingDate` TEXT NOT NULL,
+            `goalMode` TEXT NOT NULL,
+            `pageGoal` INTEGER NOT NULL,
+            `createdAt` INTEGER NOT NULL,
+            PRIMARY KEY(`readingDate`)
+        )""".trimIndent())
+    }
+}
+
+@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 22, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun sleepReadingDao(): SleepReadingDao
@@ -248,7 +260,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_17_18,
                 MIGRATION_18_19,
                 MIGRATION_19_20,
-                MIGRATION_20_21
+                MIGRATION_20_21,
+                MIGRATION_21_22
             )
             .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()
