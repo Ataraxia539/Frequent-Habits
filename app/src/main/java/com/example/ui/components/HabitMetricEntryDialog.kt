@@ -14,6 +14,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.Habit
 import com.example.tr
 import com.example.ui.HabitsViewModel
+import com.example.ui.logTimeMetric
+import com.example.ui.logPageRangeMetric
 import com.example.ui.theme.*
 import java.util.Calendar
 
