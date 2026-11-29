@@ -236,7 +236,33 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
     }
 }
 
-@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 23, exportSchema = false)
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        safeAddColumn(db, "habits", "metricType", "TEXT NOT NULL DEFAULT 'STANDARD'")
+        safeAddColumn(db, "habits", "timeTargetMinutes", "INTEGER NOT NULL DEFAULT 780")
+        safeAddColumn(db, "habits", "timeRule", "TEXT NOT NULL DEFAULT 'BEFORE'")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `habit_metric_entries` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `habitId` INTEGER NOT NULL,
+            `date` TEXT NOT NULL,
+            `metricType` TEXT NOT NULL,
+            `timeMinutes` INTEGER,
+            `amount` REAL,
+            `label` TEXT NOT NULL,
+            `rangeStart` INTEGER,
+            `rangeEnd` INTEGER,
+            `targetSnapshot` REAL,
+            `timeTargetMinutesSnapshot` INTEGER,
+            `timeRuleSnapshot` TEXT NOT NULL,
+            `createdAt` INTEGER NOT NULL,
+            FOREIGN KEY(`habitId`) REFERENCES `habits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_metric_entries_habitId` ON `habit_metric_entries` (`habitId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_metric_entries_date` ON `habit_metric_entries` (`date`)")
+    }
+}
+
+@Database(entities = [Habit::class, HabitLog::class, HabitMetricEntry::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 24, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun sleepReadingDao(): SleepReadingDao
@@ -273,7 +299,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_19_20,
                 MIGRATION_20_21,
                 MIGRATION_21_22,
-                MIGRATION_22_23
+                MIGRATION_22_23,
+                MIGRATION_23_24
             )
             .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()
