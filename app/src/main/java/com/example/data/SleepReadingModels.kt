@@ -33,6 +33,14 @@ data class ReadingBook(
     val normalizedName: String
 )
 
+@Entity(tableName = "reading_days")
+data class ReadingDayGoal(
+    @PrimaryKey val readingDate: String,
+    val goalMode: String,
+    val pageGoal: Int,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 @Entity(tableName = "reading_sessions", indices = [Index(value = ["readingDate"]), Index(value = ["bookId"])])
 data class ReadingSession(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -79,6 +87,18 @@ interface SleepReadingDao {
 
     @Query("SELECT * FROM reading_books WHERE normalizedName = :normalizedName LIMIT 1")
     suspend fun getBookByNormalizedName(normalizedName: String): ReadingBook?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveReadingDayGoal(goal: ReadingDayGoal)
+
+    @Query("SELECT * FROM reading_days WHERE readingDate = :date LIMIT 1")
+    fun observeReadingDayGoal(date: String): Flow<ReadingDayGoal?>
+
+    @Query("SELECT * FROM reading_days WHERE readingDate = :date LIMIT 1")
+    suspend fun getReadingDayGoal(date: String): ReadingDayGoal?
+
+    @Query("DELETE FROM reading_days")
+    suspend fun clearReadingDayGoals()
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertReadingSession(session: ReadingSession): Long
