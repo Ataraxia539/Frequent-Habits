@@ -3,8 +3,6 @@ package com.example.ui.screens.settings
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -15,7 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.room.withTransaction
 import com.example.data.AppDatabase
 import com.example.data.ReadingBook
 import com.example.data.ReadingSession
@@ -24,7 +21,6 @@ import com.example.tr
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Locale
 
 private fun formatClock(minutes: Int?): String {
@@ -45,7 +41,7 @@ private fun durationLabel(bed: Int?, wake: Int?): String {
 
 private fun targetDelta(actual: Int?, target: Int?): String {
     if (actual == null || target == null) return "—"
-    val delta = actual - target
+    val delta = ((actual - target + 720) % 1440 + 1440) % 1440 - 720
     return when {
         delta == 0 -> "On time"
         delta < 0 -> "${-delta} min early"
@@ -100,7 +96,7 @@ fun PersonalTrackersSettingsSection(language: String) {
             dao.saveSleepLog(
                 (old ?: SleepLog(sleepDate = dateString, trackingMode = mode))
                     .copy(
-                        trackingMode = mode,
+                        trackingMode = old?.trackingMode ?: mode,
                         bedtimeMinutes = if (isBedtime) value else old?.bedtimeMinutes,
                         wakeTimeMinutes = if (isBedtime) old?.wakeTimeMinutes else value,
                         bedtimeTargetMinutes = old?.bedtimeTargetMinutes ?: if (mode != "WAKE_ONLY") bedTarget else null,
@@ -145,7 +141,7 @@ fun PersonalTrackersSettingsSection(language: String) {
                 OutlinedButton(onClick = { chooseTime(sleepLog?.bedtimeMinutes ?: bedTarget) { saveSleepField(true, it) } }) {
                     Text("${tr(language, "বাস্তবে ঘুমিয়েছি", "Actual bedtime")}: ${formatClock(sleepLog?.bedtimeMinutes)}")
                 }
-                Text("${targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget)} • ${if (sleepLog?.bedtimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if ((sleepLog?.bedtimeMinutes ?: 0) <= (sleepLog?.bedtimeTargetMinutes ?: bedTarget)) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
+                Text("${targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget)} • ${if (sleepLog?.bedtimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if (targetDelta(sleepLog?.bedtimeMinutes, sleepLog?.bedtimeTargetMinutes ?: bedTarget).let { !it.contains("late") }) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
             }
             if (sleepMode != "BED_ONLY") {
                 OutlinedButton(onClick = { chooseTime(wakeTarget) { wakeTarget = it; prefs.edit().putInt("wake_target", it).apply() } }) {
@@ -154,7 +150,7 @@ fun PersonalTrackersSettingsSection(language: String) {
                 OutlinedButton(onClick = { chooseTime(sleepLog?.wakeTimeMinutes ?: wakeTarget) { saveSleepField(false, it) } }) {
                     Text("${tr(language, "বাস্তবে উঠেছি", "Actual wake-up")}: ${formatClock(sleepLog?.wakeTimeMinutes)}")
                 }
-                Text("${targetDelta(sleepLog?.wakeTimeMinutes, sleepLog?.wakeTargetMinutes ?: wakeTarget)} • ${if (sleepLog?.wakeTimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if ((sleepLog?.wakeTimeMinutes ?: 0) <= (sleepLog?.wakeTargetMinutes ?: wakeTarget)) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
+                Text("${targetDelta(sleepLog?.wakeTimeMinutes, sleepLog?.wakeTargetMinutes ?: wakeTarget)} • ${if (sleepLog?.wakeTimeMinutes == null) tr(language, "এখনো লগ হয়নি", "Not logged") else if (targetDelta(sleepLog?.wakeTimeMinutes, sleepLog?.wakeTargetMinutes ?: wakeTarget).let { !it.contains("late") }) tr(language, "সফল", "Success") else tr(language, "ব্যর্থ", "Failed")}")
             }
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
