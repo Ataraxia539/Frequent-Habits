@@ -275,7 +275,6 @@ fun SettingsScreen(
                             "notifications" -> tr(language, "Push-Benachrichtigungen", "Push Notifications")
                             "audio" -> tr(language, "Töne & Entspannung", "Audio & Soundscapes")
                             "data" -> tr(language, "Daten, Sicherung & Archiv", "Data, Backup & Archive")
-                            "trackers" -> tr(language, "Schlaf & Lesen", "Sleep & Reading")
                             "about" -> tr(language, "Support & Über die App", "Support & About")
                             else -> tr(language, "Einstellungen", "Settings")
                         }
@@ -308,7 +307,7 @@ fun SettingsScreen(
                                 Triple("notifications", tr(language, "Push-Benachrichtigungen", "Push Notifications"), tr(language, "Erinnerungen, Smart Insights & Rückblicke", "Reminders, Smart Insights & Reviews")) to Pair(painterResource(id = R.drawable.ic_bell), Color(0xFF10B981)),
                                 Triple("audio", tr(language, "Töne & Entspannung", "Audio & Soundscapes"), tr(language, "${importedAudios.size} Soundscapes & Fokus-Audio", "${importedAudios.size} soundscapes & focus audio")) to Pair(painterResource(id = R.drawable.ic_music), Color(0xFF00B4D8)),
                                 Triple("data", tr(language, "Daten, Sicherung & Archiv", "Data, Backup & Archive"), tr(language, "Sicherung, Wiederherstellung & Archivierte Gewohnheiten", "Backup, Restore & Archived habits")) to Pair(painterResource(id = R.drawable.ic_backup), ErrorRed),
-                                Triple("trackers", tr(language, "Schlaf & Lesen", "Sleep & Reading"), tr(language, "Schlafzeiten und gelesene Seiten erfassen", "Track sleep times and reading pages")) to Pair(painterResource(id = R.drawable.ic_backup), Color(0xFF8B5CF6))
+
                             )
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = AppCard),
@@ -445,9 +444,6 @@ fun SettingsScreen(
                                 permissionLauncher = permissionLauncher,
                                 hasNotificationPermission = hasNotificationPermission
                             )
-                        }
-                        "trackers" -> {
-                            PersonalTrackersSettingsSection(language = language)
                         }
                         "data" -> {
                             dataBackupSettingsSection(
