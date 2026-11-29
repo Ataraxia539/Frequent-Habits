@@ -88,6 +88,9 @@ interface HabitDao {
     @Query("SELECT * FROM habit_metric_entries")
     fun getAllMetricEntries(): Flow<List<HabitMetricEntry>>
 
+    @Query("SELECT * FROM habit_metric_entries")
+    suspend fun getAllMetricEntriesRaw(): List<HabitMetricEntry>
+
     @Query("DELETE FROM habit_metric_entries WHERE id = :id")
     suspend fun deleteMetricEntry(id: Int)
 
