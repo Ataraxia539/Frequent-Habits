@@ -1,4 +1,5 @@
 name: Android Debug Build
+# Rebuild after first-class Sleep and Reading habit configuration changes
 
 on:
   push:
