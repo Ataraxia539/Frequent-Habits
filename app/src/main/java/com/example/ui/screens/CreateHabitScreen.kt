@@ -461,7 +461,10 @@ fun CreateHabitScreen(
                     language = language,
                     activeColor = activeColor,
                     type = type,
-                    onTypeChange = { type = it },
+                    onTypeChange = { newType ->
+                        type = newType
+                        if (metricType != "TIME" && metricType != "PAGE_RANGE") metricType = if (newType == "NUMBER") "NUMBER" else "STANDARD"
+                    },
                     targetValueStr = targetValueStr,
                     onTargetValueChange = { input ->
                         if (input.isEmpty() || input.matches(Regex("""^\d*([.,]\d*)?$"""))) {
