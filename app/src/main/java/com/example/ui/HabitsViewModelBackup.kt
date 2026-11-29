@@ -344,6 +344,7 @@ fun HabitsViewModel.wipeAllData() {
         trackerDao.deleteAllSleepLogs()
         trackerDao.clearReadingSessions()
         trackerDao.clearBooks()
+        trackerDao.clearReadingDayGoals()
         _allFolders.value = emptyList()
         com.example.data.FolderStorageHelper.saveFolders(getApplication(), emptyList())
         HabitWidgetProvider.triggerUpdate(getApplication())
