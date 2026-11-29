@@ -90,10 +90,14 @@ fun HabitsViewModel.logNumericalHabit(habitId: Int, date: String, value: Float) 
 fun HabitsViewModel.logTimeMetric(habitId: Int, date: String, actualMinutes: Int) {
     viewModelScope.launch {
         val habit = allHabits.value.find { it.id == habitId } ?: return@launch
+        // A late-night bedtime logged after midnight belongs to the intended sleep night.
+        val comparableActual = if (habit.timeTargetMinutes >= 18 * 60 && actualMinutes < 12 * 60) {
+            actualMinutes + 24 * 60
+        } else actualMinutes
         val success = when (habit.timeRule) {
-            "AFTER" -> actualMinutes >= habit.timeTargetMinutes
+            "AFTER" -> comparableActual >= habit.timeTargetMinutes
             "ANY" -> true
-            else -> actualMinutes <= habit.timeTargetMinutes
+            else -> comparableActual <= habit.timeTargetMinutes
         }
         repository.insertMetricEntry(HabitMetricEntry(
             habitId = habitId, date = date, metricType = "TIME",
