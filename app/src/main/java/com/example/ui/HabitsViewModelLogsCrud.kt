@@ -102,6 +102,8 @@ fun HabitsViewModel.logTimeMetric(habitId: Int, date: String, actualMinutes: Int
             timeRuleSnapshot = habit.timeRule
         ))
         repository.logHabit(habitId, date, if (success) -2f else -1f)
+        if (success) recordHabitCompleted(habitId)
+        checkAutoFinishableGoal(habitId)
         HabitWidgetProvider.triggerUpdate(getApplication())
     }
 }
