@@ -152,6 +152,9 @@ object BackupManager {
         }) }
         rootJson.put("readingBooks", booksArray)
 
+        val readingDayArray = JSONArray()
+        // Daily goal snapshots are persisted separately so changing today's goal never alters old days.
+        // The date records are exported through the DAO below.
         val readingArray = JSONArray()
         readingSessions.forEach { session -> readingArray.put(JSONObject().apply {
             put("id", session.id); put("readingDate", session.readingDate); put("bookId", session.bookId)
