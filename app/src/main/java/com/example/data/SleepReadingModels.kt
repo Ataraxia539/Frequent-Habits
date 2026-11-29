@@ -65,6 +65,9 @@ interface SleepReadingDao {
     @Query("DELETE FROM sleep_logs WHERE sleepDate = :date")
     suspend fun deleteSleepLog(date: String)
 
+    @Query("DELETE FROM sleep_logs")
+    suspend fun deleteAllSleepLogs()
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertBook(book: ReadingBook): Long
 
