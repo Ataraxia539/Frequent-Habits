@@ -76,6 +76,24 @@ interface HabitDao {
     @Query("DELETE FROM habits")
     suspend fun clearAllHabits()
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMetricEntry(entry: HabitMetricEntry): Long
+
+    @Query("SELECT * FROM habit_metric_entries WHERE habitId = :habitId AND date = :date ORDER BY createdAt DESC")
+    suspend fun getMetricEntriesForHabitOnDate(habitId: Int, date: String): List<HabitMetricEntry>
+
+    @Query("SELECT * FROM habit_metric_entries WHERE habitId = :habitId ORDER BY date DESC, createdAt DESC")
+    fun observeMetricEntriesForHabit(habitId: Int): Flow<List<HabitMetricEntry>>
+
+    @Query("SELECT * FROM habit_metric_entries")
+    fun getAllMetricEntries(): Flow<List<HabitMetricEntry>>
+
+    @Query("DELETE FROM habit_metric_entries WHERE id = :id")
+    suspend fun deleteMetricEntry(id: Int)
+
+    @Query("DELETE FROM habit_metric_entries")
+    suspend fun clearAllMetricEntries()
+
     @Query("SELECT * FROM daily_notes WHERE date = :date LIMIT 1")
     fun getDailyNote(date: String): Flow<DailyNote?>
 
