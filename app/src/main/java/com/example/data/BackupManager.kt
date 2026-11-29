@@ -18,6 +18,7 @@ object BackupManager {
         val db = AppDatabase.getDatabase(context)
         val habits = db.habitDao().getAllHabitsRaw()
         val logs = db.habitDao().getAllLogsRaw()
+        val metricEntries = db.habitDao().getAllMetricEntriesRaw()
         val notes = db.habitDao().getAllDailyNotesRaw()
         val timeCapsuleNotes = db.habitDao().getAllTimeCapsuleNotesRaw()
         val milestoneRewards = db.habitDao().getAllMilestoneRewardsRaw()
@@ -76,6 +77,9 @@ object BackupManager {
                     put("completedAt", habit.completedAt)
                 }
                 put("completionNote", habit.completionNote)
+                put("metricType", habit.metricType)
+                put("timeTargetMinutes", habit.timeTargetMinutes)
+                put("timeRule", habit.timeRule)
             }
             habitsArray.put(hJson)
         }
@@ -95,6 +99,23 @@ object BackupManager {
             logsArray.put(lJson)
         }
         rootJson.put("logs", logsArray)
+
+        val metricEntriesArray = JSONArray()
+        metricEntries.forEach { entry ->
+            metricEntriesArray.put(JSONObject().apply {
+                put("id", entry.id); put("habitId", entry.habitId); put("date", entry.date)
+                put("metricType", entry.metricType)
+                if (entry.timeMinutes != null) put("timeMinutes", entry.timeMinutes)
+                if (entry.amount != null) put("amount", entry.amount.toDouble())
+                put("label", entry.label)
+                if (entry.rangeStart != null) put("rangeStart", entry.rangeStart)
+                if (entry.rangeEnd != null) put("rangeEnd", entry.rangeEnd)
+                if (entry.targetSnapshot != null) put("targetSnapshot", entry.targetSnapshot.toDouble())
+                if (entry.timeTargetMinutesSnapshot != null) put("timeTargetMinutesSnapshot", entry.timeTargetMinutesSnapshot)
+                put("timeRuleSnapshot", entry.timeRuleSnapshot); put("createdAt", entry.createdAt)
+            })
+        }
+        rootJson.put("habitMetricEntries", metricEntriesArray)
 
         val notesArray = JSONArray()
         for (note in notes) {
@@ -250,6 +271,7 @@ object BackupManager {
                 rootJson.optJSONArray("habits") ?: JSONArray()
             }
             val logsArray = rootJson.optJSONArray("logs") ?: JSONArray()
+            val metricEntriesArray = rootJson.optJSONArray("habitMetricEntries") ?: JSONArray()
             val notesArray = rootJson.optJSONArray("dailyNotes")
             val tcNotesArray = rootJson.optJSONArray("timeCapsuleNotes")
             val milestoneArray = rootJson.optJSONArray("milestoneRewards")
@@ -263,6 +285,7 @@ object BackupManager {
             
             // Perform restore sequentially
             db.habitDao().clearAllLogs()
+            db.habitDao().clearAllMetricEntries()
             db.habitDao().clearAllHabits()
             db.habitDao().clearAllDailyNotes()
             db.habitDao().clearAllTimeCapsuleNotes()
@@ -308,7 +331,10 @@ object BackupManager {
                     challengeSuccessRate = hJson.optInt("challengeSuccessRate", 90),
                     isCompletedGoal = hJson.optBoolean("isCompletedGoal", false),
                     completedAt = if (hJson.has("completedAt") && !hJson.isNull("completedAt")) hJson.getLong("completedAt") else null,
-                    completionNote = hJson.optString("completionNote", "")
+                    completionNote = hJson.optString("completionNote", ""),
+                    metricType = hJson.optString("metricType", "STANDARD"),
+                    timeTargetMinutes = hJson.optInt("timeTargetMinutes", 780),
+                    timeRule = hJson.optString("timeRule", "BEFORE")
                 )
                 db.habitDao().insertHabit(habit)
             }
@@ -325,6 +351,25 @@ object BackupManager {
                     isMinimalViable = lJson.optBoolean("isMinimalViable", false)
                 )
                 db.habitDao().insertLog(log)
+            }
+
+            for (i in 0 until metricEntriesArray.length()) {
+                val eJson = metricEntriesArray.getJSONObject(i)
+                db.habitDao().insertMetricEntry(HabitMetricEntry(
+                    id = eJson.optInt("id", 0),
+                    habitId = eJson.getInt("habitId"),
+                    date = eJson.getString("date"),
+                    metricType = eJson.optString("metricType", "TIME"),
+                    timeMinutes = if (eJson.has("timeMinutes") && !eJson.isNull("timeMinutes")) eJson.getInt("timeMinutes") else null,
+                    amount = if (eJson.has("amount") && !eJson.isNull("amount")) eJson.getDouble("amount").toFloat() else null,
+                    label = eJson.optString("label", ""),
+                    rangeStart = if (eJson.has("rangeStart") && !eJson.isNull("rangeStart")) eJson.getInt("rangeStart") else null,
+                    rangeEnd = if (eJson.has("rangeEnd") && !eJson.isNull("rangeEnd")) eJson.getInt("rangeEnd") else null,
+                    targetSnapshot = if (eJson.has("targetSnapshot") && !eJson.isNull("targetSnapshot")) eJson.getDouble("targetSnapshot").toFloat() else null,
+                    timeTargetMinutesSnapshot = if (eJson.has("timeTargetMinutesSnapshot") && !eJson.isNull("timeTargetMinutesSnapshot")) eJson.getInt("timeTargetMinutesSnapshot") else null,
+                    timeRuleSnapshot = eJson.optString("timeRuleSnapshot", "BEFORE"),
+                    createdAt = eJson.optLong("createdAt", System.currentTimeMillis())
+                ))
             }
 
             if (notesArray != null) {
