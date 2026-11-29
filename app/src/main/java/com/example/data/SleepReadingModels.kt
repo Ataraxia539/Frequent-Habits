@@ -98,7 +98,7 @@ interface SleepReadingDao {
     suspend fun getReadingDayGoal(date: String): ReadingDayGoal?
 
     @Query("SELECT * FROM reading_days ORDER BY readingDate DESC")
-    suspend fun getAllReadingDayGoals(): List<ReadingDayGoal?>
+    suspend fun getAllReadingDayGoals(): List<ReadingDayGoal>
 
     @Query("DELETE FROM reading_days")
     suspend fun clearReadingDayGoals()
