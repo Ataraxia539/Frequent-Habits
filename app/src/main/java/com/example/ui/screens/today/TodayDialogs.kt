@@ -141,7 +141,7 @@ fun TodayDialogs(
     if (manualAddValueHabitId != null) {
         val selectedHabit = activeHabitUiItemsForSelectedDate.find { it.habit.id == manualAddValueHabitId }?.habit
             ?: viewModel.allHabits.value.find { it.id == manualAddValueHabitId }
-        if (selectedHabit?.metricType == "TIME" || selectedHabit?.metricType == "PAGE_RANGE") {
+        if (selectedHabit != null && (selectedHabit.metricType == "TIME" || selectedHabit.metricType == "PAGE_RANGE")) {
             HabitMetricEntryDialog(habit = selectedHabit, viewModel = viewModel, language = language, onDismiss = onDismissManualAddValue)
         } else {
             WidgetAddValueDialog(habitId = manualAddValueHabitId, viewModel = viewModel, language = language, onDismiss = onDismissManualAddValue)
