@@ -27,7 +27,7 @@ object BackupManager {
         val readingDayGoals = db.sleepReadingDao().getAllReadingDayGoals()
 
         val rootJson = JSONObject()
-        rootJson.put("version", 3)
+        rootJson.put("version", 4)
 
         val habitsArray = JSONArray()
         for (habit in habits) {
