@@ -24,6 +24,7 @@ object BackupManager {
         val sleepLogs = db.sleepReadingDao().getAllSleepLogs()
         val readingBooks = db.sleepReadingDao().getAllBooks()
         val readingSessions = db.sleepReadingDao().getAllReadingSessions()
+        val readingDayGoals = db.sleepReadingDao().getAllReadingDayGoals()
 
         val rootJson = JSONObject()
         rootJson.put("version", 3)
@@ -153,8 +154,12 @@ object BackupManager {
         rootJson.put("readingBooks", booksArray)
 
         val readingDayArray = JSONArray()
-        // Daily goal snapshots are persisted separately so changing today's goal never alters old days.
-        // The date records are exported through the DAO below.
+        readingDayGoals.forEach { day -> readingDayArray.put(JSONObject().apply {
+            put("readingDate", day.readingDate); put("goalMode", day.goalMode)
+            put("pageGoal", day.pageGoal); put("createdAt", day.createdAt)
+        }) }
+        rootJson.put("readingDayGoals", readingDayArray)
+
         val readingArray = JSONArray()
         readingSessions.forEach { session -> readingArray.put(JSONObject().apply {
             put("id", session.id); put("readingDate", session.readingDate); put("bookId", session.bookId)
@@ -251,6 +256,7 @@ object BackupManager {
             val sleepArray = rootJson.optJSONArray("sleepLogs")
             val booksArray = rootJson.optJSONArray("readingBooks")
             val readingArray = rootJson.optJSONArray("readingSessions")
+            val readingDayArray = rootJson.optJSONArray("readingDayGoals")
             val settingsJson = rootJson.optJSONObject("settings")
 
             val db = AppDatabase.getDatabase(context)
@@ -264,6 +270,7 @@ object BackupManager {
             db.sleepReadingDao().deleteAllSleepLogs()
             db.sleepReadingDao().clearReadingSessions()
             db.sleepReadingDao().clearBooks()
+            db.sleepReadingDao().clearReadingDayGoals()
 
             for (i in 0 until habitsArray.length()) {
                 val hJson = habitsArray.getJSONObject(i)
@@ -385,6 +392,17 @@ object BackupManager {
                     db.sleepReadingDao().insertBook(ReadingBook(
                         id = item.optInt("id", 0), name = item.getString("name"),
                         normalizedName = item.optString("normalizedName", item.getString("name").trim().lowercase(Locale.ROOT))
+                    ))
+                }
+            }
+            if (readingDayArray != null) {
+                for (i in 0 until readingDayArray.length()) {
+                    val item = readingDayArray.getJSONObject(i)
+                    db.sleepReadingDao().saveReadingDayGoal(ReadingDayGoal(
+                        readingDate = item.getString("readingDate"),
+                        goalMode = item.optString("goalMode", "DAILY_GOAL"),
+                        pageGoal = item.optInt("pageGoal", 20),
+                        createdAt = item.optLong("createdAt", System.currentTimeMillis())
                     ))
                 }
             }
