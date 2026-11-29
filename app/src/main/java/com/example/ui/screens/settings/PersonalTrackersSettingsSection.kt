@@ -3,6 +3,7 @@ package com.example.ui.screens.settings
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -50,8 +51,8 @@ private fun targetDelta(actual: Int?, target: Int?): String {
     }
 }
 
-@Composable
-fun PersonalTrackersSettingsSection(language: String) {
+fun LazyListScope.PersonalTrackersSettingsSection(language: String) {
+    item {
     val context = LocalContext.current
     val db = remember(context) { AppDatabase.getDatabase(context) }
     val dao = remember(db) { db.sleepReadingDao() }
@@ -254,5 +255,6 @@ fun PersonalTrackersSettingsSection(language: String) {
                 }
             }
         }
+    }
     }
 }
