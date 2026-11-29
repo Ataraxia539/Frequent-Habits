@@ -62,7 +62,13 @@ data class Habit(
     @ColumnInfo(defaultValue = "'DAILY_GOAL'")
     val readingGoalPolicy: String = "DAILY_GOAL", // DAILY_GOAL, LOG_ONLY, FLEXIBLE
     @ColumnInfo(defaultValue = "20")
-    val readingPageGoal: Int = 20
+    val readingPageGoal: Int = 20,
+    @ColumnInfo(defaultValue = "'STANDARD'")
+    val metricType: String = "STANDARD",
+    @ColumnInfo(defaultValue = "780")
+    val timeTargetMinutes: Int = 780,
+    @ColumnInfo(defaultValue = "'BEFORE'")
+    val timeRule: String = "BEFORE"
 )
 
 @Entity(
@@ -86,6 +92,27 @@ data class HabitLog(
     val timestamp: Long = System.currentTimeMillis(),
     val isPaused: Boolean = false,
     val isMinimalViable: Boolean = false
+)
+
+@Entity(
+    tableName = "habit_metric_entries",
+    foreignKeys = [ForeignKey(entity = Habit::class, parentColumns = ["id"], childColumns = ["habitId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["habitId"]), Index(value = ["date"])]
+)
+data class HabitMetricEntry(
+    @PrimaryKey(autoGenerate = true) val id: Int = 0,
+    val habitId: Int,
+    val date: String,
+    val metricType: String,
+    val timeMinutes: Int? = null,
+    val amount: Float? = null,
+    val label: String = "",
+    val rangeStart: Int? = null,
+    val rangeEnd: Int? = null,
+    val targetSnapshot: Float? = null,
+    val timeTargetMinutesSnapshot: Int? = null,
+    val timeRuleSnapshot: String = "BEFORE",
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "daily_notes")
