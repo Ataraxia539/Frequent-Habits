@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.AppDatabase
 import com.example.data.ReadingBook
+import com.example.data.ReadingDayGoal
 import com.example.data.ReadingSession
 import com.example.data.SleepLog
 import com.example.tr
@@ -62,6 +63,7 @@ fun PersonalTrackersSettingsSection(language: String) {
     val sleepLog by dao.observeSleepLog(dateString).collectAsState(initial = null)
     val books by dao.observeBooks().collectAsState(initial = emptyList())
     val readingSessions by dao.observeReadingSessions(dateString).collectAsState(initial = emptyList())
+    val readingDayGoal by dao.observeReadingDayGoal(dateString).collectAsState(initial = null)
     val allReading by dao.observeAllReadingSessions().collectAsState(initial = emptyList())
     val allSleep by dao.observeSleepLogs().collectAsState(initial = emptyList())
     val prefs = remember(context) { context.getSharedPreferences("personal_tracker_settings", android.content.Context.MODE_PRIVATE) }
@@ -207,6 +209,9 @@ fun PersonalTrackersSettingsSection(language: String) {
                                 else dao.getBookByNormalizedName(normalized)
                         }
                         if (book != null) {
+                            if (dao.getReadingDayGoal(dateString) == null) {
+                                dao.saveReadingDayGoal(ReadingDayGoal(readingDate = dateString, goalMode = readingMode, pageGoal = pageGoal))
+                            }
                             dao.insertReadingSession(ReadingSession(readingDate = dateString, bookId = book.id, bookName = book.name, fromPage = from!!, toPage = to!!, pagesRead = pages))
                             bookName = ""; fromPage = ""; toPage = ""; selectedBookId = 0
                         }
@@ -216,6 +221,8 @@ fun PersonalTrackersSettingsSection(language: String) {
             ) { Text(tr(language, "রিডিং সেশন সংরক্ষণ", "Save reading session")) }
 
             val todayPages = readingSessions.sumOf { it.pagesRead }
+            val dayGoalMode = readingDayGoal?.goalMode ?: readingMode
+            val dayPageGoal = readingDayGoal?.pageGoal ?: pageGoal
             val weeklyPages = allReading.filter { runCatching { LocalDate.parse(it.readingDate).let { d -> !d.isBefore(selectedDate.minusDays(6)) && !d.isAfter(selectedDate) } }.getOrDefault(false) }.sumOf { it.pagesRead }
             val monthlyPages = allReading.filter { it.readingDate.startsWith(selectedDate.format(DateTimeFormatter.ofPattern("yyyy-MM"))) }.sumOf { it.pagesRead }
             Card(shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -223,9 +230,9 @@ fun PersonalTrackersSettingsSection(language: String) {
                     Text("${tr(language, "আজকের পৃষ্ঠা", "Pages this day")}: $todayPages")
                     Text("${tr(language, "গত ৭ দিন", "Last 7 days")}: $weeklyPages")
                     Text("${tr(language, "এই মাস", "This month")}: $monthlyPages")
-                    if (readingMode == "DAILY_GOAL") Text("${tr(language, "লক্ষ্য", "Goal")}: $todayPages / $pageGoal • ${if (todayPages >= pageGoal) tr(language, "সম্পন্ন", "Completed") else tr(language, "চলছে", "In progress")}")
-                    if (readingMode == "LOG_ONLY") Text(tr(language, "কোনো দৈনিক লক্ষ্য নেই", "No daily target"))
-                    if (readingMode == "FLEXIBLE") Text(tr(language, "যতটুকু পড়বে, ততটুকুই রেকর্ড হবে", "Read at your own pace; every page is recorded"))
+                    if (dayGoalMode == "DAILY_GOAL") Text("${tr(language, "লক্ষ্য", "Goal")}: $todayPages / $dayPageGoal • ${if (todayPages >= dayPageGoal) tr(language, "সম্পন্ন", "Completed") else tr(language, "চলছে", "In progress")}")
+                    if (dayGoalMode == "LOG_ONLY") Text(tr(language, "কোনো দৈনিক লক্ষ্য নেই", "No daily target"))
+                    if (dayGoalMode == "FLEXIBLE") Text(tr(language, "যতটুকু পড়বে, ততটুকুই রেকর্ড হবে", "Read at your own pace; every page is recorded"))
                 }
             }
             Text(tr(language, "বইভিত্তিক মোট পড়া", "Pages by book"), fontWeight = FontWeight.Bold)
