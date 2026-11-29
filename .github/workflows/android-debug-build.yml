@@ -1,6 +1,10 @@
 name: Android Debug Build
 # Rebuild after first-class Sleep and Reading habit configuration changes
 
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches:
