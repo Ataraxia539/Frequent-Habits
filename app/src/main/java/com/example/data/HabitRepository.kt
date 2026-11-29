@@ -98,8 +98,6 @@ class HabitRepository(private val habitDao: HabitDao) {
         habitDao.clearAllTimeCapsuleNotes()
         habitDao.clearAllDailyNotes()
         habitDao.clearAllMilestoneRewards()
-        // Personal tracker records are part of the user data wipe as well.
-        // They are cleared through the companion DAO at the ViewModel level.
     }
 
     // Milestone Rewards
