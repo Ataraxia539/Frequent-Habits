@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.app.TimePickerDialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -97,7 +99,13 @@ fun CreateHabitScreen(
         difficulty: String,
         folderId: Int?,
         challengeMode: String,
-        challengeSuccessRate: Int
+        challengeSuccessRate: Int,
+        habitKind: String,
+        sleepMode: String,
+        bedtimeTargetMinutes: Int,
+        wakeTargetMinutes: Int,
+        readingGoalPolicy: String,
+        readingPageGoal: Int
     ) -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -113,6 +121,22 @@ fun CreateHabitScreen(
     var iconSearchQuery by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.category ?: "Sonstiges") }
     var selectedFolderId by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf<Int?>(editingHabit?.folderId) }
+
+    var habitKind by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.habitKind ?: "NORMAL") }
+    var sleepMode by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.sleepMode ?: "BOTH") }
+    var bedtimeTargetMinutes by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableIntStateOf(editingHabit?.bedtimeTargetMinutes ?: 1320) }
+    var wakeTargetMinutes by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableIntStateOf(editingHabit?.wakeTargetMinutes ?: 420) }
+    var readingGoalPolicy by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.readingGoalPolicy ?: "DAILY_GOAL") }
+    var readingPageGoal by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableIntStateOf(editingHabit?.readingPageGoal ?: 20) }
+    val context = LocalContext.current
+    fun formatTargetTime(minutes: Int): String {
+        val hour = (minutes / 60) % 24
+        val hour12 = if (hour % 12 == 0) 12 else hour % 12
+        return String.format(Locale.getDefault(), "%d:%02d %s", hour12, minutes % 60, if (hour < 12) "AM" else "PM")
+    }
+    fun chooseTargetTime(current: Int, onSelected: (Int) -> Unit) {
+        TimePickerDialog(context, { _, hour, minute -> onSelected(hour * 60 + minute) }, current / 60, current % 60, false).show()
+    }
 
     var type by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.type ?: "BINARY") }
     var unit by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.unit ?: "") }
@@ -320,7 +344,9 @@ fun CreateHabitScreen(
                 frequency, startDateMillis, specDays, reminderEnabled, firstHour, firstMin, customRemindersStr, description, milestoneRewards,
                 minViableValue, minViableTextStr, placeholderWhy, stackedOnHabitId,
                 isFinishable, totalTargetVal, if (isFinishable) difficulty else "MEDIUM",
-                selectedFolderId, challengeMode, challengeSuccessRate
+                selectedFolderId, challengeMode, challengeSuccessRate,
+                habitKind, sleepMode, bedtimeTargetMinutes, wakeTargetMinutes,
+                readingGoalPolicy, readingPageGoal
             )
         } else {
             nameError = true
@@ -376,6 +402,59 @@ fun CreateHabitScreen(
                     nameFocusRequester = nameFocusRequester
                 )
 
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = AppCard),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, AppBorder, RoundedCornerShape(20.dp))
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(tr(language, "Habit Type", "Habit Type"), style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+                        listOf("NORMAL" to "Normal Habit", "SLEEP" to "Sleep Habit", "READING" to "Reading Habit").forEach { (key, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = habitKind == key, onClick = { habitKind = key })
+                                Text(label, color = TextPrimary)
+                            }
+                        }
+                        if (habitKind == "SLEEP") {
+                            HorizontalDivider(color = AppBorder)
+                            Text("Sleep Mode", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            listOf("BOTH" to "Both", "BED_ONLY" to "Bedtime Only", "WAKE_ONLY" to "Wake-up Only").forEach { (key, label) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = sleepMode == key, onClick = { sleepMode = key })
+                                    Text(label, color = TextPrimary)
+                                }
+                            }
+                            if (sleepMode != "WAKE_ONLY") {
+                                OutlinedButton(onClick = { chooseTargetTime(bedtimeTargetMinutes) { bedtimeTargetMinutes = it } }) {
+                                    Text("Bedtime Target: ${formatTargetTime(bedtimeTargetMinutes)}")
+                                }
+                            }
+                            if (sleepMode != "BED_ONLY") {
+                                OutlinedButton(onClick = { chooseTargetTime(wakeTargetMinutes) { wakeTargetMinutes = it } }) {
+                                    Text("Wake-up Target: ${formatTargetTime(wakeTargetMinutes)}")
+                                }
+                            }
+                        } else if (habitKind == "READING") {
+                            HorizontalDivider(color = AppBorder)
+                            Text("Reading Goal Policy", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            listOf("DAILY_GOAL" to "Daily Page Goal", "LOG_ONLY" to "Log Only", "FLEXIBLE" to "Flexible Mode").forEach { (key, label) ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    RadioButton(selected = readingGoalPolicy == key, onClick = { readingGoalPolicy = key })
+                                    Text(label, color = TextPrimary)
+                                }
+                            }
+                            if (readingGoalPolicy == "DAILY_GOAL") {
+                                OutlinedTextField(
+                                    value = readingPageGoal.toString(),
+                                    onValueChange = { it.toIntOrNull()?.let { n -> readingPageGoal = n.coerceAtLeast(1) } },
+                                    label = { Text("Daily Page Goal") },
+                                    singleLine = true
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // 2. Appearance Card (Icon & Farbe)
                 HabitAppearanceCard(
                     language = language,
@@ -401,7 +480,14 @@ fun CreateHabitScreen(
             }
 
             val renderZielCards = @Composable {
-                CreateHabitStepZiel(
+                if (habitKind != "NORMAL") {
+                    Card(colors = CardDefaults.cardColors(containerColor = AppCard), shape = RoundedCornerShape(20.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(if (habitKind == "SLEEP") "Sleep Habit settings are configured above." else "Reading Habit settings are configured above.", color = TextPrimary)
+                            Text("Folder and all common habit settings remain available.", color = TextSecondary)
+                        }
+                    }
+                } else CreateHabitStepZiel(
                     language = language,
                     activeColor = activeColor,
                     type = type,

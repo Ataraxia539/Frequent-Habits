@@ -213,6 +213,17 @@ val MIGRATION_20_21 = object : Migration(20, 21) {
     }
 }
 
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        safeAddColumn(db, "habits", "habitKind", "TEXT NOT NULL DEFAULT 'NORMAL'")
+        safeAddColumn(db, "habits", "sleepMode", "TEXT NOT NULL DEFAULT 'BOTH'")
+        safeAddColumn(db, "habits", "bedtimeTargetMinutes", "INTEGER NOT NULL DEFAULT 1320")
+        safeAddColumn(db, "habits", "wakeTargetMinutes", "INTEGER NOT NULL DEFAULT 420")
+        safeAddColumn(db, "habits", "readingGoalPolicy", "TEXT NOT NULL DEFAULT 'DAILY_GOAL'")
+        safeAddColumn(db, "habits", "readingPageGoal", "INTEGER NOT NULL DEFAULT 20")
+    }
+}
+
 val MIGRATION_21_22 = object : Migration(21, 22) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_days` (
@@ -225,7 +236,7 @@ val MIGRATION_21_22 = object : Migration(21, 22) {
     }
 }
 
-@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 22, exportSchema = false)
+@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 23, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
     abstract fun sleepReadingDao(): SleepReadingDao
@@ -261,7 +272,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_18_19,
                 MIGRATION_19_20,
                 MIGRATION_20_21,
-                MIGRATION_21_22
+                MIGRATION_21_22,
+                MIGRATION_22_23
             )
             .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()

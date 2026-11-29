@@ -50,7 +50,19 @@ data class Habit(
     val challengeMode: String = "ACCUMULATE", // "ACCUMULATE", "STREAK", "SUCCESS_RATE"
     @ColumnInfo(defaultValue = "90")
     val challengeSuccessRate: Int = 90, // e.g. 90%
-    val folderId: Int? = null
+    val folderId: Int? = null,
+    @ColumnInfo(defaultValue = "'NORMAL'")
+    val habitKind: String = "NORMAL", // NORMAL, SLEEP, READING
+    @ColumnInfo(defaultValue = "'BOTH'")
+    val sleepMode: String = "BOTH", // BOTH, BED_ONLY, WAKE_ONLY
+    @ColumnInfo(defaultValue = "1320")
+    val bedtimeTargetMinutes: Int = 1320,
+    @ColumnInfo(defaultValue = "420")
+    val wakeTargetMinutes: Int = 420,
+    @ColumnInfo(defaultValue = "'DAILY_GOAL'")
+    val readingGoalPolicy: String = "DAILY_GOAL", // DAILY_GOAL, LOG_ONLY, FLEXIBLE
+    @ColumnInfo(defaultValue = "20")
+    val readingPageGoal: Int = 20
 )
 
 @Entity(
