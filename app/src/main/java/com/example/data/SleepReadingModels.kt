@@ -97,6 +97,9 @@ interface SleepReadingDao {
     @Query("SELECT * FROM reading_days WHERE readingDate = :date LIMIT 1")
     suspend fun getReadingDayGoal(date: String): ReadingDayGoal?
 
+    @Query("SELECT * FROM reading_days ORDER BY readingDate DESC")
+    suspend fun getAllReadingDayGoals(): List<ReadingDayGoal?>
+
     @Query("DELETE FROM reading_days")
     suspend fun clearReadingDayGoals()
 
