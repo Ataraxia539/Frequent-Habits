@@ -178,9 +178,45 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
     }
 }
 
-@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class], version = 20, exportSchema = false)
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `sleep_logs` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `sleepDate` TEXT NOT NULL,
+            `trackingMode` TEXT NOT NULL,
+            `bedtimeMinutes` INTEGER,
+            `wakeTimeMinutes` INTEGER,
+            `bedtimeTargetMinutes` INTEGER,
+            `wakeTargetMinutes` INTEGER,
+            `createdAt` INTEGER NOT NULL,
+            `updatedAt` INTEGER NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sleep_logs_sleepDate` ON `sleep_logs` (`sleepDate`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_books` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `normalizedName` TEXT NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reading_books_normalizedName` ON `reading_books` (`normalizedName`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_sessions` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `readingDate` TEXT NOT NULL,
+            `bookId` INTEGER NOT NULL,
+            `bookName` TEXT NOT NULL,
+            `fromPage` INTEGER NOT NULL,
+            `toPage` INTEGER NOT NULL,
+            `pagesRead` INTEGER NOT NULL,
+            `createdAt` INTEGER NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_readingDate` ON `reading_sessions` (`readingDate`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_bookId` ON `reading_sessions` (`bookId`)")
+    }
+}
+
+@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class], version = 21, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
+    abstract fun sleepReadingDao(): SleepReadingDao
 
     companion object {
         @Volatile
@@ -211,7 +247,8 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_16_17,
                 MIGRATION_17_18,
                 MIGRATION_18_19,
-                MIGRATION_19_20
+                MIGRATION_19_20,
+                MIGRATION_20_21
             )
             .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()
