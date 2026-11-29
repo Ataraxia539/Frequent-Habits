@@ -40,7 +40,7 @@ fun TodayHabitRowItem(
     modifier: Modifier = Modifier
 ) {
     val currentHabit = uiItem.habit
-    val isNumerical = currentHabit.type == "NUMBER" || currentHabit.type == "NUMERICAL" || (currentHabit.targetValue > 1f && currentHabit.type != "BINARY")
+    val isNumerical = currentHabit.metricType == "TIME" || currentHabit.metricType == "PAGE_RANGE" || currentHabit.type == "NUMBER" || currentHabit.type == "NUMERICAL" || (currentHabit.targetValue > 1f && currentHabit.type != "BINARY")
 
     val onToggleClick = remember(isNumerical, currentHabit.id, onManualAddValue, onToggle) {
         { habitId: Int, hasLog: Boolean ->
