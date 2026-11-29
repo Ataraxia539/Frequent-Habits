@@ -250,6 +250,9 @@ open class HabitsViewModel(application: Application) : AndroidViewModel(applicat
     val allLogs: StateFlow<List<HabitLog>> = repository.allLogs
         .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val allMetricEntries: StateFlow<List<HabitMetricEntry>> = repository.allMetricEntries
+        .flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     val minWeekStartMillis: StateFlow<Long> = combine(allHabits, archivedHabits, allLogs) { habits, arch, logs ->
         HabitUiEngine.calculateMinWeekStartMillis(habits, arch, logs)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), System.currentTimeMillis())
