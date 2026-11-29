@@ -99,6 +99,18 @@ fun HabitMetricEntryDialog(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    val previousBooks = entries.filter { it.habitId == habit.id && it.metricType == "PAGE_RANGE" }
+                        .map { it.label }.filter { it.isNotBlank() }.distinct().take(8)
+                    if (previousBooks.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            previousBooks.forEach { title ->
+                                AssistChip(onClick = { bookName = title }, label = { Text(title) })
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = fromPage,
