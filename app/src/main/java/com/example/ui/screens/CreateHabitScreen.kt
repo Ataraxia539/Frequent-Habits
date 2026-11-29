@@ -119,7 +119,7 @@ fun CreateHabitScreen(
     var category by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.category ?: "Sonstiges") }
     var selectedFolderId by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf<Int?>(editingHabit?.folderId) }
 
-    var metricType by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.metricType ?: "STANDARD") }
+    var metricType by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.metricType?.takeIf { it != "STANDARD" } ?: if (editingHabit?.type == "NUMBER") "NUMBER" else "STANDARD") }
     var timeTargetMinutes by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableIntStateOf(editingHabit?.timeTargetMinutes ?: 780) }
     var timeRule by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.timeRule ?: "BEFORE") }
     val context = LocalContext.current
@@ -408,8 +408,10 @@ fun CreateHabitScreen(
                                 RadioButton(selected = metricType == key, onClick = {
                                     metricType = key
                                     type = if (key == "STANDARD" || key == "TIME") "BINARY" else "NUMBER"
-                                    if (key == "PAGE_RANGE") unit = "pages"
-                                    else if (key == "NUMBER" && unit.isBlank()) unit = "times"
+                                    if (key == "PAGE_RANGE") {
+                                        unit = "pages"
+                                        if (targetValueStr.toFloatOrNull() == null || targetValueStr.toFloatOrNull() == 1f) targetValueStr = "20"
+                                    } else if (key == "NUMBER" && unit.isBlank()) unit = "times"
                                 })
                                 Text(label, color = TextPrimary)
                             }
@@ -463,7 +465,9 @@ fun CreateHabitScreen(
                     type = type,
                     onTypeChange = { newType ->
                         type = newType
-                        if (metricType != "TIME" && metricType != "PAGE_RANGE") metricType = if (newType == "NUMBER") "NUMBER" else "STANDARD"
+                        if (metricType == "PAGE_RANGE") type = "NUMBER"
+                        else if (metricType == "TIME") type = "BINARY"
+                        else metricType = if (newType == "NUMBER") "NUMBER" else "STANDARD"
                     },
                     targetValueStr = targetValueStr,
                     onTargetValueChange = { input ->
