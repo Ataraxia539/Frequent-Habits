@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import android.app.TimePickerDialog
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -97,7 +99,10 @@ fun CreateHabitScreen(
         difficulty: String,
         folderId: Int?,
         challengeMode: String,
-        challengeSuccessRate: Int
+        challengeSuccessRate: Int,
+        metricType: String,
+        timeTargetMinutes: Int,
+        timeRule: String
     ) -> Unit
 ) {
     val scrollState = rememberScrollState()
@@ -113,6 +118,19 @@ fun CreateHabitScreen(
     var iconSearchQuery by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.category ?: "Sonstiges") }
     var selectedFolderId by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf<Int?>(editingHabit?.folderId) }
+
+    var metricType by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.metricType?.takeIf { it != "STANDARD" } ?: if (editingHabit?.type == "NUMBER") "NUMBER" else "STANDARD") }
+    var timeTargetMinutes by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableIntStateOf(editingHabit?.timeTargetMinutes ?: 780) }
+    var timeRule by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.timeRule ?: "BEFORE") }
+    val context = LocalContext.current
+    fun formatTargetTime(minutes: Int): String {
+        val hour = (minutes / 60) % 24
+        val hour12 = if (hour % 12 == 0) 12 else hour % 12
+        return String.format(Locale.getDefault(), "%d:%02d %s", hour12, minutes % 60, if (hour < 12) "AM" else "PM")
+    }
+    fun chooseTargetTime(current: Int, onSelected: (Int) -> Unit) {
+        TimePickerDialog(context, { _, hour, minute -> onSelected(hour * 60 + minute) }, current / 60, current % 60, false).show()
+    }
 
     var type by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.type ?: "BINARY") }
     var unit by rememberSaveable(inputs = arrayOf(editingHabit?.id)) { mutableStateOf(editingHabit?.unit ?: "") }
@@ -320,7 +338,8 @@ fun CreateHabitScreen(
                 frequency, startDateMillis, specDays, reminderEnabled, firstHour, firstMin, customRemindersStr, description, milestoneRewards,
                 minViableValue, minViableTextStr, placeholderWhy, stackedOnHabitId,
                 isFinishable, totalTargetVal, if (isFinishable) difficulty else "MEDIUM",
-                selectedFolderId, challengeMode, challengeSuccessRate
+                selectedFolderId, challengeMode, challengeSuccessRate,
+                metricType, timeTargetMinutes, timeRule
             )
         } else {
             nameError = true
@@ -376,6 +395,45 @@ fun CreateHabitScreen(
                     nameFocusRequester = nameFocusRequester
                 )
 
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = AppCard),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().border(1.dp, AppBorder, RoundedCornerShape(20.dp))
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Measurement", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Reusable measurement components for any habit.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        listOf("STANDARD" to "Yes / No", "TIME" to "Time (AM / PM)", "PAGE_RANGE" to "Page range / multiple sessions", "NUMBER" to "Number / quantity").forEach { (key, label) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = metricType == key, onClick = {
+                                    metricType = key
+                                    type = if (key == "STANDARD" || key == "TIME") "BINARY" else "NUMBER"
+                                    if (key == "PAGE_RANGE") {
+                                        unit = "pages"
+                                        if (targetValueStr.toFloatOrNull() == null || targetValueStr.toFloatOrNull() == 1f) targetValueStr = "20"
+                                    } else if (key == "NUMBER" && unit.isBlank()) unit = "times"
+                                })
+                                Text(label, color = TextPrimary)
+                            }
+                        }
+                        if (metricType == "TIME") {
+                            Text("Time target", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                            OutlinedButton(onClick = { chooseTargetTime(timeTargetMinutes) { timeTargetMinutes = it } }) {
+                                Text("Target: ${formatTargetTime(timeTargetMinutes)}")
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("BEFORE" to "Before", "AFTER" to "After", "ANY" to "Any time").forEach { (key, label) ->
+                                    FilterChip(selected = timeRule == key, onClick = { timeRule = key }, label = { Text(label) })
+                                }
+                            }
+                            Text("Actual time is entered when logging this habit.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (metricType == "PAGE_RANGE") {
+                            Text("Each log can include a book name and From / To page range. Add multiple sessions per day.", color = TextSecondary, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+
                 // 2. Appearance Card (Icon & Farbe)
                 HabitAppearanceCard(
                     language = language,
@@ -405,7 +463,12 @@ fun CreateHabitScreen(
                     language = language,
                     activeColor = activeColor,
                     type = type,
-                    onTypeChange = { type = it },
+                    onTypeChange = { newType ->
+                        type = newType
+                        if (metricType == "PAGE_RANGE") type = "NUMBER"
+                        else if (metricType == "TIME") type = "BINARY"
+                        else metricType = if (newType == "NUMBER") "NUMBER" else "STANDARD"
+                    },
                     targetValueStr = targetValueStr,
                     onTargetValueChange = { input ->
                         if (input.isEmpty() || input.matches(Regex("""^\d*([.,]\d*)?$"""))) {

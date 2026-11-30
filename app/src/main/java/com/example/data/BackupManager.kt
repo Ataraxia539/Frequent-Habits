@@ -18,12 +18,17 @@ object BackupManager {
         val db = AppDatabase.getDatabase(context)
         val habits = db.habitDao().getAllHabitsRaw()
         val logs = db.habitDao().getAllLogsRaw()
+        val metricEntries = db.habitDao().getAllMetricEntriesRaw()
         val notes = db.habitDao().getAllDailyNotesRaw()
         val timeCapsuleNotes = db.habitDao().getAllTimeCapsuleNotesRaw()
         val milestoneRewards = db.habitDao().getAllMilestoneRewardsRaw()
+        val sleepLogs = db.sleepReadingDao().getAllSleepLogs()
+        val readingBooks = db.sleepReadingDao().getAllBooks()
+        val readingSessions = db.sleepReadingDao().getAllReadingSessions()
+        val readingDayGoals = db.sleepReadingDao().getAllReadingDayGoals()
 
         val rootJson = JSONObject()
-        rootJson.put("version", 3)
+        rootJson.put("version", 4)
 
         val habitsArray = JSONArray()
         for (habit in habits) {
@@ -72,6 +77,9 @@ object BackupManager {
                     put("completedAt", habit.completedAt)
                 }
                 put("completionNote", habit.completionNote)
+                put("metricType", habit.metricType)
+                put("timeTargetMinutes", habit.timeTargetMinutes)
+                put("timeRule", habit.timeRule)
             }
             habitsArray.put(hJson)
         }
@@ -91,6 +99,23 @@ object BackupManager {
             logsArray.put(lJson)
         }
         rootJson.put("logs", logsArray)
+
+        val metricEntriesArray = JSONArray()
+        metricEntries.forEach { entry ->
+            metricEntriesArray.put(JSONObject().apply {
+                put("id", entry.id); put("habitId", entry.habitId); put("date", entry.date)
+                put("metricType", entry.metricType)
+                if (entry.timeMinutes != null) put("timeMinutes", entry.timeMinutes)
+                if (entry.amount != null) put("amount", entry.amount.toDouble())
+                put("label", entry.label)
+                if (entry.rangeStart != null) put("rangeStart", entry.rangeStart)
+                if (entry.rangeEnd != null) put("rangeEnd", entry.rangeEnd)
+                if (entry.targetSnapshot != null) put("targetSnapshot", entry.targetSnapshot.toDouble())
+                if (entry.timeTargetMinutesSnapshot != null) put("timeTargetMinutesSnapshot", entry.timeTargetMinutesSnapshot)
+                put("timeRuleSnapshot", entry.timeRuleSnapshot); put("createdAt", entry.createdAt)
+            })
+        }
+        rootJson.put("habitMetricEntries", metricEntriesArray)
 
         val notesArray = JSONArray()
         for (note in notes) {
@@ -132,6 +157,38 @@ object BackupManager {
         }
         rootJson.put("milestoneRewards", milestoneArray)
 
+        val sleepArray = JSONArray()
+        sleepLogs.forEach { log -> sleepArray.put(JSONObject().apply {
+            put("id", log.id); put("sleepDate", log.sleepDate); put("trackingMode", log.trackingMode)
+            if (log.bedtimeMinutes != null) put("bedtimeMinutes", log.bedtimeMinutes)
+            if (log.wakeTimeMinutes != null) put("wakeTimeMinutes", log.wakeTimeMinutes)
+            if (log.bedtimeTargetMinutes != null) put("bedtimeTargetMinutes", log.bedtimeTargetMinutes)
+            if (log.wakeTargetMinutes != null) put("wakeTargetMinutes", log.wakeTargetMinutes)
+            put("createdAt", log.createdAt); put("updatedAt", log.updatedAt)
+        }) }
+        rootJson.put("sleepLogs", sleepArray)
+
+        val booksArray = JSONArray()
+        readingBooks.forEach { book -> booksArray.put(JSONObject().apply {
+            put("id", book.id); put("name", book.name); put("normalizedName", book.normalizedName)
+        }) }
+        rootJson.put("readingBooks", booksArray)
+
+        val readingDayArray = JSONArray()
+        readingDayGoals.forEach { day -> readingDayArray.put(JSONObject().apply {
+            put("readingDate", day.readingDate); put("goalMode", day.goalMode)
+            put("pageGoal", day.pageGoal); put("createdAt", day.createdAt)
+        }) }
+        rootJson.put("readingDayGoals", readingDayArray)
+
+        val readingArray = JSONArray()
+        readingSessions.forEach { session -> readingArray.put(JSONObject().apply {
+            put("id", session.id); put("readingDate", session.readingDate); put("bookId", session.bookId)
+            put("bookName", session.bookName); put("fromPage", session.fromPage); put("toPage", session.toPage)
+            put("pagesRead", session.pagesRead); put("createdAt", session.createdAt)
+        }) }
+        rootJson.put("readingSessions", readingArray)
+
         // Settings and Preferences Export
         val settingsJson = JSONObject().apply {
             val prefs = context.getSharedPreferences("habits_settings", Context.MODE_PRIVATE)
@@ -168,6 +225,12 @@ object BackupManager {
             put("smart_insight_dismissed_date", prefs.getString("smart_insight_dismissed_date", ""))
             put("has_onboarded", prefs.getBoolean("has_onboarded", false))
             put("current_perfect_streak", prefs.getInt("current_perfect_streak", 0))
+            val trackerPrefs = context.getSharedPreferences("personal_tracker_settings", Context.MODE_PRIVATE)
+            put("sleep_mode", trackerPrefs.getString("sleep_mode", "BOTH"))
+            put("bed_target", trackerPrefs.getInt("bed_target", 1320))
+            put("wake_target", trackerPrefs.getInt("wake_target", 420))
+            put("reading_mode", trackerPrefs.getString("reading_mode", "DAILY_GOAL"))
+            put("reading_page_goal", trackerPrefs.getInt("reading_page_goal", 20))
 
             val dismissedSet = prefs.getStringSet("dismissed_reviews", emptySet()) ?: emptySet()
             val dismissedArr = JSONArray()
@@ -208,19 +271,29 @@ object BackupManager {
                 rootJson.optJSONArray("habits") ?: JSONArray()
             }
             val logsArray = rootJson.optJSONArray("logs") ?: JSONArray()
+            val metricEntriesArray = rootJson.optJSONArray("habitMetricEntries") ?: JSONArray()
             val notesArray = rootJson.optJSONArray("dailyNotes")
             val tcNotesArray = rootJson.optJSONArray("timeCapsuleNotes")
             val milestoneArray = rootJson.optJSONArray("milestoneRewards")
+            val sleepArray = rootJson.optJSONArray("sleepLogs")
+            val booksArray = rootJson.optJSONArray("readingBooks")
+            val readingArray = rootJson.optJSONArray("readingSessions")
+            val readingDayArray = rootJson.optJSONArray("readingDayGoals")
             val settingsJson = rootJson.optJSONObject("settings")
 
             val db = AppDatabase.getDatabase(context)
             
             // Perform restore sequentially
             db.habitDao().clearAllLogs()
+            db.habitDao().clearAllMetricEntries()
             db.habitDao().clearAllHabits()
             db.habitDao().clearAllDailyNotes()
             db.habitDao().clearAllTimeCapsuleNotes()
             db.habitDao().clearAllMilestoneRewards()
+            db.sleepReadingDao().deleteAllSleepLogs()
+            db.sleepReadingDao().clearReadingSessions()
+            db.sleepReadingDao().clearBooks()
+            db.sleepReadingDao().clearReadingDayGoals()
 
             for (i in 0 until habitsArray.length()) {
                 val hJson = habitsArray.getJSONObject(i)
@@ -258,7 +331,10 @@ object BackupManager {
                     challengeSuccessRate = hJson.optInt("challengeSuccessRate", 90),
                     isCompletedGoal = hJson.optBoolean("isCompletedGoal", false),
                     completedAt = if (hJson.has("completedAt") && !hJson.isNull("completedAt")) hJson.getLong("completedAt") else null,
-                    completionNote = hJson.optString("completionNote", "")
+                    completionNote = hJson.optString("completionNote", ""),
+                    metricType = hJson.optString("metricType", "STANDARD"),
+                    timeTargetMinutes = hJson.optInt("timeTargetMinutes", 780),
+                    timeRule = hJson.optString("timeRule", "BEFORE")
                 )
                 db.habitDao().insertHabit(habit)
             }
@@ -275,6 +351,25 @@ object BackupManager {
                     isMinimalViable = lJson.optBoolean("isMinimalViable", false)
                 )
                 db.habitDao().insertLog(log)
+            }
+
+            for (i in 0 until metricEntriesArray.length()) {
+                val eJson = metricEntriesArray.getJSONObject(i)
+                db.habitDao().insertMetricEntry(HabitMetricEntry(
+                    id = eJson.optInt("id", 0),
+                    habitId = eJson.getInt("habitId"),
+                    date = eJson.getString("date"),
+                    metricType = eJson.optString("metricType", "TIME"),
+                    timeMinutes = if (eJson.has("timeMinutes") && !eJson.isNull("timeMinutes")) eJson.getInt("timeMinutes") else null,
+                    amount = if (eJson.has("amount") && !eJson.isNull("amount")) eJson.getDouble("amount").toFloat() else null,
+                    label = eJson.optString("label", ""),
+                    rangeStart = if (eJson.has("rangeStart") && !eJson.isNull("rangeStart")) eJson.getInt("rangeStart") else null,
+                    rangeEnd = if (eJson.has("rangeEnd") && !eJson.isNull("rangeEnd")) eJson.getInt("rangeEnd") else null,
+                    targetSnapshot = if (eJson.has("targetSnapshot") && !eJson.isNull("targetSnapshot")) eJson.getDouble("targetSnapshot").toFloat() else null,
+                    timeTargetMinutesSnapshot = if (eJson.has("timeTargetMinutesSnapshot") && !eJson.isNull("timeTargetMinutesSnapshot")) eJson.getInt("timeTargetMinutesSnapshot") else null,
+                    timeRuleSnapshot = eJson.optString("timeRuleSnapshot", "BEFORE"),
+                    createdAt = eJson.optLong("createdAt", System.currentTimeMillis())
+                ))
             }
 
             if (notesArray != null) {
@@ -320,6 +415,54 @@ object BackupManager {
                 }
             }
 
+            if (sleepArray != null) {
+                for (i in 0 until sleepArray.length()) {
+                    val item = sleepArray.getJSONObject(i)
+                    db.sleepReadingDao().saveSleepLog(SleepLog(
+                        id = item.optInt("id", 0),
+                        sleepDate = item.getString("sleepDate"),
+                        trackingMode = item.optString("trackingMode", "BOTH"),
+                        bedtimeMinutes = if (item.has("bedtimeMinutes") && !item.isNull("bedtimeMinutes")) item.getInt("bedtimeMinutes") else null,
+                        wakeTimeMinutes = if (item.has("wakeTimeMinutes") && !item.isNull("wakeTimeMinutes")) item.getInt("wakeTimeMinutes") else null,
+                        bedtimeTargetMinutes = if (item.has("bedtimeTargetMinutes") && !item.isNull("bedtimeTargetMinutes")) item.getInt("bedtimeTargetMinutes") else null,
+                        wakeTargetMinutes = if (item.has("wakeTargetMinutes") && !item.isNull("wakeTargetMinutes")) item.getInt("wakeTargetMinutes") else null,
+                        createdAt = item.optLong("createdAt", System.currentTimeMillis()),
+                        updatedAt = item.optLong("updatedAt", System.currentTimeMillis())
+                    ))
+                }
+            }
+            if (booksArray != null) {
+                for (i in 0 until booksArray.length()) {
+                    val item = booksArray.getJSONObject(i)
+                    db.sleepReadingDao().insertBook(ReadingBook(
+                        id = item.optInt("id", 0), name = item.getString("name"),
+                        normalizedName = item.optString("normalizedName", item.getString("name").trim().lowercase(Locale.ROOT))
+                    ))
+                }
+            }
+            if (readingDayArray != null) {
+                for (i in 0 until readingDayArray.length()) {
+                    val item = readingDayArray.getJSONObject(i)
+                    db.sleepReadingDao().saveReadingDayGoal(ReadingDayGoal(
+                        readingDate = item.getString("readingDate"),
+                        goalMode = item.optString("goalMode", "DAILY_GOAL"),
+                        pageGoal = item.optInt("pageGoal", 20),
+                        createdAt = item.optLong("createdAt", System.currentTimeMillis())
+                    ))
+                }
+            }
+            if (readingArray != null) {
+                for (i in 0 until readingArray.length()) {
+                    val item = readingArray.getJSONObject(i)
+                    db.sleepReadingDao().insertReadingSession(ReadingSession(
+                        id = item.optInt("id", 0), readingDate = item.getString("readingDate"),
+                        bookId = item.getInt("bookId"), bookName = item.getString("bookName"),
+                        fromPage = item.getInt("fromPage"), toPage = item.getInt("toPage"),
+                        pagesRead = item.getInt("pagesRead"), createdAt = item.optLong("createdAt", System.currentTimeMillis())
+                    ))
+                }
+            }
+
             if (settingsJson != null) {
                 val prefs = context.getSharedPreferences("habits_settings", Context.MODE_PRIVATE)
                 val editor = prefs.edit()
@@ -360,6 +503,13 @@ object BackupManager {
                 if (settingsJson.has("smart_insight_dismissed_date")) editor.putString("smart_insight_dismissed_date", settingsJson.optString("smart_insight_dismissed_date", ""))
                 if (settingsJson.has("has_onboarded")) editor.putBoolean("has_onboarded", settingsJson.optBoolean("has_onboarded", false))
                 if (settingsJson.has("current_perfect_streak")) editor.putInt("current_perfect_streak", settingsJson.optInt("current_perfect_streak", 0))
+                val trackerPrefs = context.getSharedPreferences("personal_tracker_settings", Context.MODE_PRIVATE).edit()
+                if (settingsJson.has("sleep_mode")) trackerPrefs.putString("sleep_mode", settingsJson.optString("sleep_mode", "BOTH"))
+                if (settingsJson.has("bed_target")) trackerPrefs.putInt("bed_target", settingsJson.optInt("bed_target", 1320))
+                if (settingsJson.has("wake_target")) trackerPrefs.putInt("wake_target", settingsJson.optInt("wake_target", 420))
+                if (settingsJson.has("reading_mode")) trackerPrefs.putString("reading_mode", settingsJson.optString("reading_mode", "DAILY_GOAL"))
+                if (settingsJson.has("reading_page_goal")) trackerPrefs.putInt("reading_page_goal", settingsJson.optInt("reading_page_goal", 20))
+                trackerPrefs.apply()
 
                 val dismissedArr = settingsJson.optJSONArray("dismissed_reviews")
                 if (dismissedArr != null) {

@@ -8,6 +8,13 @@ class HabitRepository(private val habitDao: HabitDao) {
     val allLogs: Flow<List<HabitLog>> = habitDao.getAllLogs()
     val allDailyNotes: Flow<List<DailyNote>> = habitDao.getAllDailyNotes()
 
+    val allMetricEntries: Flow<List<HabitMetricEntry>> = habitDao.getAllMetricEntries()
+    suspend fun insertMetricEntry(entry: HabitMetricEntry): Long = habitDao.insertMetricEntry(entry)
+    suspend fun getMetricEntriesForHabitOnDate(habitId: Int, date: String): List<HabitMetricEntry> =
+        habitDao.getMetricEntriesForHabitOnDate(habitId, date)
+    fun observeMetricEntriesForHabit(habitId: Int): Flow<List<HabitMetricEntry>> =
+        habitDao.observeMetricEntriesForHabit(habitId)
+
     fun getDailyNote(date: String): Flow<DailyNote?> = habitDao.getDailyNote(date)
 
     suspend fun getDailyNoteRaw(date: String): DailyNote? = habitDao.getDailyNoteRaw(date)
@@ -94,6 +101,7 @@ class HabitRepository(private val habitDao: HabitDao) {
 
     suspend fun clearAllData() {
         habitDao.clearAllLogs()
+        habitDao.clearAllMetricEntries()
         habitDao.clearAllHabits()
         habitDao.clearAllTimeCapsuleNotes()
         habitDao.clearAllDailyNotes()

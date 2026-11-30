@@ -187,7 +187,7 @@ fun MainNavHost(
                     onSetEditingHabit(null)
                     navController.popBackStack()
                 },
-                onSave = { name, isNeg, cat, icon, color, type, unit, target, clickIncrement, freq, start, specDays, remEnabled, remHour, remMin, customReminders, description, milestoneRewards, minViableValue, minViableText, why, stackedOnHabitId, isFinishable, totalTargetValue, difficulty, folderId, challengeMode, challengeSuccessRate ->
+                onSave = { name, isNeg, cat, icon, color, type, unit, target, clickIncrement, freq, start, specDays, remEnabled, remHour, remMin, customReminders, description, milestoneRewards, minViableValue, minViableText, why, stackedOnHabitId, isFinishable, totalTargetValue, difficulty, folderId, challengeMode, challengeSuccessRate, metricType, timeTargetMinutes, timeRule ->
                     if (editingHabit != null) {
                         val updated = editingHabit.copy(
                             name = name,
@@ -216,7 +216,10 @@ fun MainNavHost(
                             difficulty = difficulty,
                             folderId = folderId,
                             challengeMode = challengeMode,
-                            challengeSuccessRate = challengeSuccessRate
+                            challengeSuccessRate = challengeSuccessRate,
+                            metricType = metricType,
+                            timeTargetMinutes = timeTargetMinutes,
+                            timeRule = timeRule
                         )
                         viewModel.updateHabit(updated, milestoneRewards)
                         onSetEditingHabit(null)
@@ -226,7 +229,7 @@ fun MainNavHost(
                             Toast.LENGTH_SHORT
                         ).show()
                     } else {
-                        viewModel.addHabit(name, cat, icon, color, isNeg, type, unit, target, freq, start, specDays, remEnabled, remHour, remMin, customReminders, description, clickIncrement, milestoneRewards, minViableValue, minViableText, why, stackedOnHabitId, isFinishable, totalTargetValue, difficulty, folderId, challengeMode, challengeSuccessRate)
+                        viewModel.addHabit(name, cat, icon, color, isNeg, type, unit, target, freq, start, specDays, remEnabled, remHour, remMin, customReminders, description, clickIncrement, milestoneRewards, minViableValue, minViableText, why, stackedOnHabitId, isFinishable, totalTargetValue, difficulty, folderId, challengeMode, challengeSuccessRate, metricType, timeTargetMinutes, timeRule)
                         Toast.makeText(
                             context,
                             tr(language, "Gewohnheit hinzugefügt!", "ჩვევა დაემატა!", "习惯已添加！", "Habit added!"),

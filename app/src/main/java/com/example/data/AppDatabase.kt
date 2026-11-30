@@ -178,9 +178,94 @@ val MIGRATION_19_20 = object : Migration(19, 20) {
     }
 }
 
-@Database(entities = [Habit::class, HabitLog::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class], version = 20, exportSchema = false)
+val MIGRATION_20_21 = object : Migration(20, 21) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `sleep_logs` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `sleepDate` TEXT NOT NULL,
+            `trackingMode` TEXT NOT NULL,
+            `bedtimeMinutes` INTEGER,
+            `wakeTimeMinutes` INTEGER,
+            `bedtimeTargetMinutes` INTEGER,
+            `wakeTargetMinutes` INTEGER,
+            `createdAt` INTEGER NOT NULL,
+            `updatedAt` INTEGER NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_sleep_logs_sleepDate` ON `sleep_logs` (`sleepDate`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_books` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `name` TEXT NOT NULL,
+            `normalizedName` TEXT NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_reading_books_normalizedName` ON `reading_books` (`normalizedName`)")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_sessions` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `readingDate` TEXT NOT NULL,
+            `bookId` INTEGER NOT NULL,
+            `bookName` TEXT NOT NULL,
+            `fromPage` INTEGER NOT NULL,
+            `toPage` INTEGER NOT NULL,
+            `pagesRead` INTEGER NOT NULL,
+            `createdAt` INTEGER NOT NULL
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_readingDate` ON `reading_sessions` (`readingDate`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_reading_sessions_bookId` ON `reading_sessions` (`bookId`)")
+    }
+}
+
+val MIGRATION_22_23 = object : Migration(22, 23) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        safeAddColumn(db, "habits", "habitKind", "TEXT NOT NULL DEFAULT 'NORMAL'")
+        safeAddColumn(db, "habits", "sleepMode", "TEXT NOT NULL DEFAULT 'BOTH'")
+        safeAddColumn(db, "habits", "bedtimeTargetMinutes", "INTEGER NOT NULL DEFAULT 1320")
+        safeAddColumn(db, "habits", "wakeTargetMinutes", "INTEGER NOT NULL DEFAULT 420")
+        safeAddColumn(db, "habits", "readingGoalPolicy", "TEXT NOT NULL DEFAULT 'DAILY_GOAL'")
+        safeAddColumn(db, "habits", "readingPageGoal", "INTEGER NOT NULL DEFAULT 20")
+    }
+}
+
+val MIGRATION_21_22 = object : Migration(21, 22) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `reading_days` (
+            `readingDate` TEXT NOT NULL,
+            `goalMode` TEXT NOT NULL,
+            `pageGoal` INTEGER NOT NULL,
+            `createdAt` INTEGER NOT NULL,
+            PRIMARY KEY(`readingDate`)
+        )""".trimIndent())
+    }
+}
+
+val MIGRATION_23_24 = object : Migration(23, 24) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        safeAddColumn(db, "habits", "metricType", "TEXT NOT NULL DEFAULT 'STANDARD'")
+        safeAddColumn(db, "habits", "timeTargetMinutes", "INTEGER NOT NULL DEFAULT 780")
+        safeAddColumn(db, "habits", "timeRule", "TEXT NOT NULL DEFAULT 'BEFORE'")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `habit_metric_entries` (
+            `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+            `habitId` INTEGER NOT NULL,
+            `date` TEXT NOT NULL,
+            `metricType` TEXT NOT NULL,
+            `timeMinutes` INTEGER,
+            `amount` REAL,
+            `label` TEXT NOT NULL,
+            `rangeStart` INTEGER,
+            `rangeEnd` INTEGER,
+            `targetSnapshot` REAL,
+            `timeTargetMinutesSnapshot` INTEGER,
+            `timeRuleSnapshot` TEXT NOT NULL,
+            `createdAt` INTEGER NOT NULL,
+            FOREIGN KEY(`habitId`) REFERENCES `habits`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+        )""".trimIndent())
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_metric_entries_habitId` ON `habit_metric_entries` (`habitId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_habit_metric_entries_date` ON `habit_metric_entries` (`date`)")
+    }
+}
+
+@Database(entities = [Habit::class, HabitLog::class, HabitMetricEntry::class, DailyNote::class, TimeCapsuleNote::class, MilestoneReward::class, SleepLog::class, ReadingBook::class, ReadingSession::class, ReadingDayGoal::class], version = 24, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
+    abstract fun sleepReadingDao(): SleepReadingDao
 
     companion object {
         @Volatile
@@ -211,7 +296,11 @@ abstract class AppDatabase : RoomDatabase() {
                 MIGRATION_16_17,
                 MIGRATION_17_18,
                 MIGRATION_18_19,
-                MIGRATION_19_20
+                MIGRATION_19_20,
+                MIGRATION_20_21,
+                MIGRATION_21_22,
+                MIGRATION_22_23,
+                MIGRATION_23_24
             )
             .fallbackToDestructiveMigration()
             .fallbackToDestructiveMigrationOnDowngrade()

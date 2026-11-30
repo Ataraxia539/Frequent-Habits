@@ -340,6 +340,11 @@ fun HabitsViewModel.dismissCsvPreview() {
 fun HabitsViewModel.wipeAllData() {
     viewModelScope.launch {
         repository.clearAllData()
+        val trackerDao = com.example.data.AppDatabase.getDatabase(getApplication()).sleepReadingDao()
+        trackerDao.deleteAllSleepLogs()
+        trackerDao.clearReadingSessions()
+        trackerDao.clearBooks()
+        trackerDao.clearReadingDayGoals()
         _allFolders.value = emptyList()
         com.example.data.FolderStorageHelper.saveFolders(getApplication(), emptyList())
         HabitWidgetProvider.triggerUpdate(getApplication())

@@ -306,7 +306,8 @@ fun SettingsScreen(
                                 Triple("appearance", tr(language, "Erscheinungsbild & Sprache", "Appearance & Language"), tr(language, "Sprache, Theme, Widget-Transparenz & Haptik", "Language, Theme, Widget Opacity & Haptics")) to Pair(painterResource(id = R.drawable.ic_palette), HabitOrange),
                                 Triple("notifications", tr(language, "Push-Benachrichtigungen", "Push Notifications"), tr(language, "Erinnerungen, Smart Insights & Rückblicke", "Reminders, Smart Insights & Reviews")) to Pair(painterResource(id = R.drawable.ic_bell), Color(0xFF10B981)),
                                 Triple("audio", tr(language, "Töne & Entspannung", "Audio & Soundscapes"), tr(language, "${importedAudios.size} Soundscapes & Fokus-Audio", "${importedAudios.size} soundscapes & focus audio")) to Pair(painterResource(id = R.drawable.ic_music), Color(0xFF00B4D8)),
-                                Triple("data", tr(language, "Daten, Sicherung & Archiv", "Data, Backup & Archive"), tr(language, "Sicherung, Wiederherstellung & Archivierte Gewohnheiten", "Backup, Restore & Archived habits")) to Pair(painterResource(id = R.drawable.ic_backup), ErrorRed)
+                                Triple("data", tr(language, "Daten, Sicherung & Archiv", "Data, Backup & Archive"), tr(language, "Sicherung, Wiederherstellung & Archivierte Gewohnheiten", "Backup, Restore & Archived habits")) to Pair(painterResource(id = R.drawable.ic_backup), ErrorRed),
+
                             )
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = AppCard),

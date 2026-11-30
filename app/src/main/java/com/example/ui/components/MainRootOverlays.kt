@@ -3,6 +3,8 @@ package com.example.ui.components
 import androidx.compose.runtime.*
 import com.example.data.UnlockedAchievementInfo
 import com.example.ui.*
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.example.ui.screens.profile.AchievementUnlockedOverlay
 import com.example.ui.screens.OnboardingScreen
 import com.example.ui.screens.profile.FullScreensCelebrationConfetti
@@ -17,12 +19,22 @@ fun MainRootOverlays(
     onSetShowCreateFirstHabitHint: (Boolean) -> Unit
 ) {
     if (pendingWidgetHabitId != null) {
-        WidgetAddValueDialog(
-            habitId = pendingWidgetHabitId,
-            viewModel = viewModel,
-            language = language,
-            onDismiss = { viewModel.clearPendingWidgetHabitId() }
-        )
+        val habit = viewModel.allHabits.value.find { it.id == pendingWidgetHabitId }
+        if (habit != null && (habit.metricType == "TIME" || habit.metricType == "PAGE_RANGE")) {
+            HabitMetricEntryDialog(
+                habit = habit,
+                viewModel = viewModel,
+                language = language,
+                onDismiss = { viewModel.clearPendingWidgetHabitId() }
+            )
+        } else {
+            WidgetAddValueDialog(
+                habitId = pendingWidgetHabitId,
+                viewModel = viewModel,
+                language = language,
+                onDismiss = { viewModel.clearPendingWidgetHabitId() }
+            )
+        }
     }
 
     if (newlyUnlockedAchievement != null) {

@@ -34,7 +34,10 @@ fun HabitsViewModel.addHabit(
     difficulty: String = "MEDIUM",
     folderId: Int? = null,
     challengeMode: String = "ACCUMULATE",
-    challengeSuccessRate: Int = 90
+    challengeSuccessRate: Int = 90,
+    metricType: String = "STANDARD",
+    timeTargetMinutes: Int = 780,
+    timeRule: String = "BEFORE"
 ) {
     viewModelScope.launch {
         try {
@@ -74,7 +77,10 @@ fun HabitsViewModel.addHabit(
                 difficulty = difficulty,
                 folderId = finalFolderId,
                 challengeMode = challengeMode,
-                challengeSuccessRate = challengeSuccessRate
+                challengeSuccessRate = challengeSuccessRate,
+                metricType = metricType,
+                timeTargetMinutes = timeTargetMinutes,
+                timeRule = timeRule
             )
             val insertedId = repository.insertHabit(habit).toInt()
             val finalHabit = habit.copy(id = insertedId)
